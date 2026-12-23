@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "node dev-server.mjs",
+    "build": "node build.mjs",
     "generate:image": "node generate-image.js",
     "generate:video": "node generate-video.js"
   },
