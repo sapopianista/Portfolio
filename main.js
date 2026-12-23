@@ -294,18 +294,12 @@ function waitForSeekToZero(video, timeoutMs = 450) {
 }
 
 function canUseVideo(video, healthKey) {
-  return Boolean(
-    video &&
-    videoHealth[healthKey] &&
-    !video.error &&
-    video.readyState >= 2 &&
-    video.videoWidth > 0
-  );
+  return Boolean(video && videoHealth[healthKey] && !video.error);
 }
 
 // Safely switch from the scrubbed WebP canvas to a looping video starting cleanly at frame 0.
-// If the browser/webview blocks autoplay or cannot decode WebM alpha, stays cleanly on the
-// matching open-eye WebP frame on the canvas (no broken/frozen blank frame).
+// Do NOT gate on readyState >= 2: on HTTPS/CDNs (e.g. Cloudflare), paused hidden videos can stay
+// at readyState 1 until play() is actually invoked.
 async function enterVideoState(targetState, video, healthKey, fallbackFrameIdx) {
   const myToken = ++transitionToken;
 
@@ -328,6 +322,10 @@ async function enterVideoState(targetState, video, healthKey, fallbackFrameIdx) 
     setStageState("scrub");
   }
 
+  if (video.readyState === 0) {
+    video.load();
+  }
+
   await waitForSeekToZero(video);
   if (myToken !== transitionToken || desiredZone !== targetState || document.hidden || prefersReducedMotion.matches) {
     return;
@@ -340,6 +338,11 @@ async function enterVideoState(targetState, video, healthKey, fallbackFrameIdx) 
     }
     if (myToken !== transitionToken || desiredZone !== targetState || document.hidden || prefersReducedMotion.matches) {
       parkVideoAtStart(video);
+      return;
+    }
+    if (video.videoWidth === 0) {
+      drawCanvasFrame(fallbackFrameIdx);
+      setStageState("scrub");
       return;
     }
     setStageState(targetState);
@@ -370,9 +373,9 @@ function updateTimelineState(p, frameVal) {
   setCurrentNav(p >= 0.55 ? "sobre" : "inicio");
 
   let nextZone = "scrub";
-  if (p <= 0.004) {
+  if (p <= 0.01) {
     nextZone = "hero";
-  } else if (p >= 0.996) {
+  } else if (p >= 0.985) {
     nextZone = "about";
   }
 
@@ -418,6 +421,32 @@ async function preloadFrames() {
   }
 }
 
+let aboutBlobPromise = null;
+
+function warmAboutVideo() {
+  if (!aboutVideo || aboutBlobPromise) return;
+  const sourceEl = aboutVideo.querySelector("source");
+  const url = sourceEl?.getAttribute("src") || "assets/tiago-about-loop.webm?v=1";
+
+  aboutBlobPromise = fetch(url)
+    .then((res) => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.blob();
+    })
+    .then((blob) => {
+      if (!aboutVideo || currentState === "about") return;
+      const blobUrl = URL.createObjectURL(blob);
+      aboutVideo.src = blobUrl;
+      aboutVideo.load();
+      if (desiredZone === "about" && !document.hidden && !prefersReducedMotion.matches) {
+        enterVideoState("about", aboutVideo, "about", FRAME_COUNT - 1);
+      }
+    })
+    .catch(() => {
+      // Fallback silently to normal streaming <source> URL
+    });
+}
+
 function bindVideoHealth() {
   if (heroVideo) {
     heroVideo.addEventListener("error", () => {
@@ -447,7 +476,7 @@ function bindVideoHealth() {
         enterVideoState("about", aboutVideo, "about", FRAME_COUNT - 1);
       }
     });
-    aboutVideo.load();
+    warmAboutVideo();
   }
 }
 
@@ -690,7 +719,7 @@ function initStory() {
 
   // Initial state sync
   const initP = storyTimeline.progress();
-  desiredZone = initP <= 0.004 ? "hero" : initP >= 0.996 ? "about" : "scrub";
+  desiredZone = initP <= 0.01 ? "hero" : initP >= 0.985 ? "about" : "scrub";
   if (desiredZone === "hero") {
     enterVideoState("hero", heroVideo, "hero", 0);
   } else if (desiredZone === "about") {

@@ -422,17 +422,20 @@ body {
   object-fit: contain;
   object-position: center bottom;
   opacity: 0;
-  visibility: hidden;
 }
 
-/* State switches controlled by main.js (never leave canvas visible beneath a loop) */
+/* State switches controlled by main.js:
+   - Use opacity only on <video> elements so Chromium does not throttle background buffering over HTTPS.
+   - Hide the static canvas via visibility:hidden beneath loops so it never bleeds through. */
 .avatar-stage[data-state="hero"] .stage-hero-video {
   opacity: 1;
-  visibility: visible;
 }
 
-.avatar-stage[data-state="hero"] .stage-transition-canvas,
 .avatar-stage[data-state="hero"] .stage-about-video {
+  opacity: 0;
+}
+
+.avatar-stage[data-state="hero"] .stage-transition-canvas {
   opacity: 0;
   visibility: hidden;
 }
@@ -445,15 +448,16 @@ body {
 .avatar-stage[data-state="scrub"] .stage-hero-video,
 .avatar-stage[data-state="scrub"] .stage-about-video {
   opacity: 0;
-  visibility: hidden;
 }
 
 .avatar-stage[data-state="about"] .stage-about-video {
   opacity: 1;
-  visibility: visible;
 }
 
-.avatar-stage[data-state="about"] .stage-hero-video,
+.avatar-stage[data-state="about"] .stage-hero-video {
+  opacity: 0;
+}
+
 .avatar-stage[data-state="about"] .stage-transition-canvas {
   opacity: 0;
   visibility: hidden;
