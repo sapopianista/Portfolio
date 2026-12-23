@@ -63,7 +63,10 @@
       <div class="hero-overlay">
         <div class="hero-stage">
           <div class="hero-identity">
-            <h1 class="hero-name"><span class="name-line">Tiago</span> <span class="name-line">Vieira</span></h1>
+            <h1 class="hero-name">
+              <span class="name-line name-first">Tiago</span>
+              <span class="name-line name-last">Vieira</span>
+            </h1>
             <p class="hero-subtitle">Software Developer</p>
           </div>
 
@@ -120,6 +123,72 @@
         </video>
       </div>
 
+      <!-- Interactive Floating Original Tech Logos (no capsule, depth layers, color on hover) -->
+      <div class="floating-stack" aria-label="Principais tecnologias">
+        <div class="tech-orb-slot" data-orb="ts" data-depth="1.55" data-to-x="8" data-to-y="17" style="--x: 22%; --y: 26%; --size: 5.25rem; --brand: #3178c6; --orb-opacity: 0.88; --orb-blur: 0px;">
+          <div class="tech-orb-parallax">
+            <button class="tech-orb" type="button" aria-label="TypeScript">
+              <img class="tech-orb-img" src="assets/icons/typescript.svg" alt="" width="96" height="96" decoding="async">
+              <span class="tech-orb-label">TypeScript</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="tech-orb-slot" data-orb="react" data-depth="1.15" data-to-x="25" data-to-y="12" style="--x: 42%; --y: 22%; --size: 4.5rem; --brand: #61dafb; --orb-opacity: 0.78; --orb-blur: 0.3px;">
+          <div class="tech-orb-parallax">
+            <button class="tech-orb" type="button" aria-label="React">
+              <img class="tech-orb-img" src="assets/icons/react.svg" alt="" width="96" height="96" decoding="async">
+              <span class="tech-orb-label">React</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="tech-orb-slot" data-orb="java" data-depth="1.65" data-to-x="6" data-to-y="50" style="--x: 18%; --y: 78%; --size: 5.75rem; --brand: #f89820; --orb-opacity: 0.9; --orb-blur: 0px;">
+          <div class="tech-orb-parallax">
+            <button class="tech-orb" type="button" aria-label="Java">
+              <img class="tech-orb-img" src="assets/icons/java.svg" alt="" width="96" height="96" decoding="async">
+              <span class="tech-orb-label">Java</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="tech-orb-slot" data-orb="postgres" data-depth="0.55" data-to-x="7" data-to-y="83" style="--x: 51%; --y: 14%; --size: 3.1rem; --brand: #4f86f7; --orb-opacity: 0.56; --orb-blur: 0.9px;">
+          <div class="tech-orb-parallax">
+            <button class="tech-orb" type="button" aria-label="PostgreSQL">
+              <img class="tech-orb-img" src="assets/icons/postgresql.svg" alt="" width="96" height="96" decoding="async">
+              <span class="tech-orb-label">PostgreSQL</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="tech-orb-slot" data-orb="node" data-depth="1.4" data-to-x="42" data-to-y="20" style="--x: 59%; --y: 26%; --size: 5rem; --brand: #5fa04e; --orb-opacity: 0.86; --orb-blur: 0px;">
+          <div class="tech-orb-parallax">
+            <button class="tech-orb" type="button" aria-label="Node.js">
+              <img class="tech-orb-img" src="assets/icons/nodejs.svg" alt="" width="96" height="96" decoding="async">
+              <span class="tech-orb-label">Node.js</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="tech-orb-slot" data-orb="python" data-depth="1.1" data-to-x="45" data-to-y="56" style="--x: 78%; --y: 27%; --size: 4.4rem; --brand: #ffd43b; --orb-opacity: 0.8; --orb-blur: 0.2px;">
+          <div class="tech-orb-parallax">
+            <button class="tech-orb" type="button" aria-label="Python">
+              <img class="tech-orb-img" src="assets/icons/python.svg" alt="" width="96" height="96" decoding="async">
+              <span class="tech-orb-label">Python</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="tech-orb-slot" data-orb="docker" data-depth="1.5" data-to-x="40" data-to-y="84" style="--x: 77%; --y: 77%; --size: 5.5rem; --brand: #2496ed; --orb-opacity: 0.88; --orb-blur: 0px;">
+          <div class="tech-orb-parallax">
+            <button class="tech-orb" type="button" aria-label="Docker">
+              <img class="tech-orb-img" src="assets/icons/docker.svg" alt="" width="96" height="96" decoding="async">
+              <span class="tech-orb-label">Docker</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
       <!-- Subtle scroll hint at the top -->
       <div class="scroll-hint" aria-hidden="true">
         <span>Role para explorar</span>
@@ -152,13 +221,13 @@
           <p class="about-tech-label">Tecnologias</p>
           <ul class="tech-list" aria-label="Tecnologias que domino">
             <li class="tech-pill">TypeScript</li>
-            <li class="tech-pill">JavaScript</li>
             <li class="tech-pill">React</li>
             <li class="tech-pill">Node.js</li>
             <li class="tech-pill">Python</li>
-            <li class="tech-pill">HTML &amp; CSS</li>
-            <li class="tech-pill">SQL</li>
-            <li class="tech-pill">Git</li>
+            <li class="tech-pill">Java</li>
+            <li class="tech-pill">PostgreSQL</li>
+            <li class="tech-pill">Docker</li>
+            <li class="tech-pill">Tailwind CSS</li>
           </ul>
         </div>
       </section>

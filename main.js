@@ -21,8 +21,10 @@ const heroVideo = document.querySelector(".stage-hero-video");
 const aboutVideo = document.querySelector(".stage-about-video");
 const canvas = document.querySelector(".stage-transition-canvas");
 const aboutPanel = document.querySelector(".about-panel");
+const orbSlots = Array.from(document.querySelectorAll(".tech-orb-slot"));
 
 const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const hasFinePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
 
 // ==========================================================================
 // Responsive Navbar (Modern Web Guidance pattern)
@@ -170,16 +172,26 @@ for (const link of navLinks) {
 
 const FRAME_COUNT = 96;
 const FRAME_BASE = "assets/transition/frame_";
+const FRAME_VERSION = "v=2";
 const frames = new Array(FRAME_COUNT).fill(null);
 const ctx = canvas ? canvas.getContext("2d") : null;
 
 let lastDrawnIndex = -1;
-let currentState = "hero";
+let currentState = "hero"; // "hero" | "scrub" | "about"
+let desiredZone = "hero";  // "hero" | "scrub" | "about"
 let currentProgress = 0;
+let transitionToken = 0;
 let storyTimeline = null;
+let floatTweens = [];
+let parallaxCleanups = [];
+
+const videoHealth = {
+  hero: true,
+  about: true,
+};
 
 function frameUrl(idx) {
-  return `${FRAME_BASE}${String(idx).padStart(3, "0")}.webp`;
+  return `${FRAME_BASE}${String(idx).padStart(3, "0")}.webp?${FRAME_VERSION}`;
 }
 
 async function loadFrame(idx) {
@@ -236,6 +248,156 @@ function drawCanvasFrame(idx) {
   lastDrawnIndex = frames[idx] ? idx : -1;
 }
 
+function setStageState(nextState) {
+  currentState = nextState;
+  if (avatarStage) {
+    avatarStage.dataset.state = nextState;
+  }
+}
+
+function parkVideoAtStart(video) {
+  if (!video) return;
+  video.pause();
+  try {
+    if (video.readyState >= 1 && video.currentTime > 0.02) {
+      video.currentTime = 0;
+    }
+  } catch {
+    // Ignore seek error while video metadata is still loading
+  }
+}
+
+function waitForSeekToZero(video, timeoutMs = 450) {
+  return new Promise((resolve) => {
+    if (!video || video.readyState < 1 || video.currentTime <= 0.03) {
+      resolve();
+      return;
+    }
+
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      video.removeEventListener("seeked", done);
+      resolve();
+    };
+
+    const timer = window.setTimeout(done, timeoutMs);
+    video.addEventListener("seeked", done, { once: true });
+    try {
+      video.currentTime = 0;
+    } catch {
+      done();
+    }
+  });
+}
+
+function canUseVideo(video, healthKey) {
+  return Boolean(
+    video &&
+    videoHealth[healthKey] &&
+    !video.error &&
+    video.readyState >= 2 &&
+    video.videoWidth > 0
+  );
+}
+
+// Safely switch from the scrubbed WebP canvas to a looping video starting cleanly at frame 0.
+// If the browser/webview blocks autoplay or cannot decode WebM alpha, stays cleanly on the
+// matching open-eye WebP frame on the canvas (no broken/frozen blank frame).
+async function enterVideoState(targetState, video, healthKey, fallbackFrameIdx) {
+  const myToken = ++transitionToken;
+
+  // Ensure the opposite video is paused and pre-parked at frame 0
+  if (targetState === "hero") {
+    parkVideoAtStart(aboutVideo);
+  } else {
+    parkVideoAtStart(heroVideo);
+  }
+
+  if (prefersReducedMotion.matches || document.hidden || !canUseVideo(video, healthKey)) {
+    drawCanvasFrame(fallbackFrameIdx);
+    setStageState("scrub");
+    return;
+  }
+
+  // Keep canvas visible on the exact endpoint frame while resetting & starting playback
+  if (currentState !== targetState) {
+    drawCanvasFrame(fallbackFrameIdx);
+    setStageState("scrub");
+  }
+
+  await waitForSeekToZero(video);
+  if (myToken !== transitionToken || desiredZone !== targetState || document.hidden || prefersReducedMotion.matches) {
+    return;
+  }
+
+  try {
+    const playPromise = video.play();
+    if (playPromise && typeof playPromise.then === "function") {
+      await playPromise;
+    }
+    if (myToken !== transitionToken || desiredZone !== targetState || document.hidden || prefersReducedMotion.matches) {
+      parkVideoAtStart(video);
+      return;
+    }
+    setStageState(targetState);
+    clearCanvas();
+  } catch {
+    // Autoplay/loop unavailable (e.g. VS Code Simple Browser, Low Power Mode) -> keep clean open-eye canvas frame
+    if (myToken === transitionToken && desiredZone === targetState) {
+      drawCanvasFrame(fallbackFrameIdx);
+      setStageState("scrub");
+    }
+  }
+}
+
+function enterScrubState(frameIdx) {
+  transitionToken++;
+  parkVideoAtStart(heroVideo);
+  parkVideoAtStart(aboutVideo);
+  drawCanvasFrame(frameIdx);
+  setStageState("scrub");
+}
+
+function updateTimelineState(p, frameVal) {
+  currentProgress = p;
+
+  if (aboutPanel) {
+    aboutPanel.classList.toggle("is-visible", p >= 0.72);
+  }
+  setCurrentNav(p >= 0.55 ? "sobre" : "inicio");
+
+  let nextZone = "scrub";
+  if (p <= 0.004) {
+    nextZone = "hero";
+  } else if (p >= 0.996) {
+    nextZone = "about";
+  }
+
+  if (nextZone === "scrub") {
+    desiredZone = "scrub";
+    const idx = Math.round(frameVal);
+    if (currentState !== "scrub") {
+      enterScrubState(idx);
+    } else {
+      drawCanvasFrame(idx);
+    }
+    return;
+  }
+
+  // Only trigger the handoff when entering the hero or about zone
+  if (nextZone !== desiredZone) {
+    desiredZone = nextZone;
+    if (nextZone === "hero") {
+      enterVideoState("hero", heroVideo, "hero", 0);
+    } else {
+      enterVideoState("about", aboutVideo, "about", FRAME_COUNT - 1);
+    }
+  }
+}
+
 async function preloadFrames() {
   await Promise.all([loadFrame(0), loadFrame(FRAME_COUNT - 1)]);
   if (currentState === "scrub") {
@@ -256,79 +418,37 @@ async function preloadFrames() {
   }
 }
 
-function safePlay(video) {
-  if (!video || prefersReducedMotion.matches || document.hidden) return;
-  const p = video.play();
-  if (p && typeof p.catch === "function") {
-    p.catch(() => {
-      // Autoplay blocked; keep gracefully silent
+function bindVideoHealth() {
+  if (heroVideo) {
+    heroVideo.addEventListener("error", () => {
+      videoHealth.hero = false;
+      if (desiredZone === "hero") {
+        drawCanvasFrame(0);
+        setStageState("scrub");
+      }
+    });
+    heroVideo.addEventListener("canplay", () => {
+      if (desiredZone === "hero" && currentState !== "hero" && !document.hidden && !prefersReducedMotion.matches) {
+        enterVideoState("hero", heroVideo, "hero", 0);
+      }
     });
   }
-}
 
-function safePause(video) {
-  if (!video) return;
-  video.pause();
-}
-
-function syncVideosForState(state) {
-  if (prefersReducedMotion.matches || document.hidden) {
-    safePause(heroVideo);
-    safePause(aboutVideo);
-    return;
+  if (aboutVideo) {
+    aboutVideo.addEventListener("error", () => {
+      videoHealth.about = false;
+      if (desiredZone === "about") {
+        drawCanvasFrame(FRAME_COUNT - 1);
+        setStageState("scrub");
+      }
+    });
+    aboutVideo.addEventListener("canplay", () => {
+      if (desiredZone === "about" && currentState !== "about" && !document.hidden && !prefersReducedMotion.matches) {
+        enterVideoState("about", aboutVideo, "about", FRAME_COUNT - 1);
+      }
+    });
+    aboutVideo.load();
   }
-
-  if (state === "hero") {
-    safePlay(heroVideo);
-    safePause(aboutVideo);
-  } else if (state === "scrub") {
-    safePause(heroVideo);
-    safePause(aboutVideo);
-  } else if (state === "about") {
-    safePause(heroVideo);
-    safePlay(aboutVideo);
-  }
-}
-
-function applyState(p, frameVal) {
-  currentProgress = p;
-
-  if (aboutPanel) {
-    aboutPanel.classList.toggle("is-visible", p >= 0.72);
-  }
-  setCurrentNav(p >= 0.55 ? "sobre" : "inicio");
-
-  let nextState = "scrub";
-  if (p <= 0.008) {
-    nextState = "hero";
-  } else if (p >= 0.985 && aboutVideo && aboutVideo.readyState >= 2) {
-    nextState = "about";
-  }
-
-  if (nextState === "scrub") {
-    drawCanvasFrame(Math.round(frameVal));
-  } else {
-    // Never leave the static canvas visible underneath a looping transparent WebM
-    clearCanvas();
-  }
-
-  if (nextState !== currentState) {
-    currentState = nextState;
-    if (avatarStage) {
-      avatarStage.dataset.state = nextState;
-    }
-    syncVideosForState(nextState);
-  }
-}
-
-function warmAboutVideo() {
-  if (!aboutVideo) return;
-  aboutVideo.load();
-  aboutVideo.addEventListener("canplay", () => {
-    if (currentProgress >= 0.985 && currentState !== "about") {
-      applyState(currentProgress, FRAME_COUNT - 1);
-    }
-  });
 }
 
 function onLenisTick(time) {
@@ -336,6 +456,15 @@ function onLenisTick(time) {
 }
 
 function destroyStory() {
+  transitionToken++;
+  for (const tw of floatTweens) {
+    tw.kill();
+  }
+  floatTweens = [];
+  for (const fn of parallaxCleanups) {
+    fn();
+  }
+  parallaxCleanups = [];
   if (storyTimeline) {
     storyTimeline.scrollTrigger?.kill();
     storyTimeline.kill();
@@ -349,12 +478,108 @@ function destroyStory() {
   clearCanvas();
 }
 
+function initFloatingOrbs() {
+  if (!orbSlots.length) return;
+
+  // Lively symmetrical multi-axis floating motion scaled by depth
+  // (fromTo -amp -> +amp with staggered starting progress so every logo glides right from frame 1)
+  orbSlots.forEach((slot, i) => {
+    const orb = slot.querySelector(".tech-orb");
+    if (!orb) return;
+    const depth = Number(slot.dataset.depth) || 1;
+    const ampY = 16 + depth * 12;
+    const ampX = 14 + depth * 14;
+    const ampR = 4 + depth * 4;
+
+    const ty = gsap.fromTo(
+      orb,
+      { y: -ampY },
+      {
+        y: ampY,
+        duration: 3.4 + (i % 4) * 0.6,
+        repeat: -1,
+        yoyo: true,
+        ease: "sine.inOut",
+      }
+    );
+    ty.progress((i * 0.27) % 1);
+
+    const tx = gsap.fromTo(
+      orb,
+      { x: -ampX },
+      {
+        x: ampX,
+        duration: 4.4 + (i % 3) * 1.2,
+        repeat: -1,
+        yoyo: true,
+        ease: "sine.inOut",
+      }
+    );
+    tx.progress((i * 0.41) % 1);
+
+    const tr = gsap.fromTo(
+      orb,
+      { rotation: -ampR },
+      {
+        rotation: ampR,
+        duration: 4.6 + (i % 4) * 0.8,
+        repeat: -1,
+        yoyo: true,
+        ease: "sine.inOut",
+      }
+    );
+    tr.progress((i * 0.33) % 1);
+
+    floatTweens.push(ty, tx, tr);
+  });
+
+  // Expressive depth-layered mouse parallax via gsap.quickTo
+  if (!hasFinePointer.matches) return;
+  const trackers = orbSlots
+    .map((slot) => {
+      const target = slot.querySelector(".tech-orb-parallax");
+      if (!target) return null;
+      const depth = Number(slot.dataset.depth) || 1;
+      return {
+        depth,
+        xTo: gsap.quickTo(target, "x", { duration: 0.65, ease: "power3.out" }),
+        yTo: gsap.quickTo(target, "y", { duration: 0.65, ease: "power3.out" }),
+      };
+    })
+    .filter(Boolean);
+
+  const onMove = (event) => {
+    if (!hasFinePointer.matches || prefersReducedMotion.matches) return;
+    const nx = (event.clientX / window.innerWidth - 0.5) * 2;
+    const ny = (event.clientY / window.innerHeight - 0.5) * 2;
+    for (const tr of trackers) {
+      tr.xTo(nx * tr.depth * 32);
+      tr.yTo(ny * tr.depth * 24);
+    }
+  };
+
+  const onLeave = () => {
+    for (const tr of trackers) {
+      tr.xTo(0);
+      tr.yTo(0);
+    }
+  };
+
+  window.addEventListener("pointermove", onMove, { passive: true });
+  document.addEventListener("pointerleave", onLeave);
+  parallaxCleanups.push(() => {
+    window.removeEventListener("pointermove", onMove);
+    document.removeEventListener("pointerleave", onLeave);
+    onLeave();
+  });
+}
+
 function initStory() {
   destroyStory();
 
   if (prefersReducedMotion.matches) {
-    safePause(heroVideo);
-    safePause(aboutVideo);
+    parkVideoAtStart(heroVideo);
+    parkVideoAtStart(aboutVideo);
     setCurrentNav("inicio");
     return;
   }
@@ -382,19 +607,22 @@ function initStory() {
   ]);
 
   storyTimeline = gsap.timeline({
+    // Read timeline progress (NOT raw ScrollTrigger progress) so loop handoffs wait for scrub: 0.85 to finish!
+    onUpdate: () => {
+      if (storyTimeline) {
+        updateTimelineState(storyTimeline.progress(), playhead.frame);
+      }
+    },
     scrollTrigger: {
       trigger: track,
       start: "top top",
       end: "bottom bottom",
       scrub: 0.85,
       invalidateOnRefresh: true,
-      onUpdate: (self) => {
-        applyState(self.progress, playhead.frame);
-      },
     },
   });
 
-  // Total timeline duration = 100 (maps cleanly to 0%..100% scroll progress)
+  // Total timeline duration = 100 (maps cleanly to 0%..100% timeline progress)
   storyTimeline.to(
     playhead,
     { frame: FRAME_COUNT - 1, ease: "none", duration: 100 },
@@ -440,13 +668,56 @@ function initStory() {
     70
   );
 
-  applyState(storyTimeline.scrollTrigger?.progress || 0, playhead.frame);
-  syncVideosForState(currentState);
-  warmAboutVideo();
+  // Scroll choreography: glide the 7 floating tech orbs into an orbit around the seated setup
+  for (const slot of orbSlots) {
+    const toX = slot.dataset.toX;
+    const toY = slot.dataset.toY;
+    if (toX !== undefined && toY !== undefined) {
+      storyTimeline.to(
+        slot,
+        {
+          left: `${toX}%`,
+          top: `${toY}%`,
+          ease: "power2.inOut",
+          duration: 72,
+        },
+        10
+      );
+    }
+  }
+
+  initFloatingOrbs();
+
+  // Initial state sync
+  const initP = storyTimeline.progress();
+  desiredZone = initP <= 0.004 ? "hero" : initP >= 0.996 ? "about" : "scrub";
+  if (desiredZone === "hero") {
+    enterVideoState("hero", heroVideo, "hero", 0);
+  } else if (desiredZone === "about") {
+    enterVideoState("about", aboutVideo, "about", FRAME_COUNT - 1);
+  } else {
+    enterScrubState(Math.round(playhead.frame));
+  }
+
   preloadFrames();
 }
 
-document.addEventListener("visibilitychange", () => syncVideosForState(currentState));
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    transitionToken++;
+    parkVideoAtStart(heroVideo);
+    parkVideoAtStart(aboutVideo);
+    return;
+  }
+
+  if (desiredZone === "hero") {
+    enterVideoState("hero", heroVideo, "hero", 0);
+  } else if (desiredZone === "about") {
+    enterVideoState("about", aboutVideo, "about", FRAME_COUNT - 1);
+  }
+});
+
 prefersReducedMotion.addEventListener("change", initStory);
 
+bindVideoHealth();
 initStory();
