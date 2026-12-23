@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>Tiago Vieira — Software Developer</title>
+  <meta name="description" content="Portfólio pessoal de Tiago Vieira, Software Developer.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="styles.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.12.7/index.js",
+        "gsap/ScrollTrigger": "https://cdn.jsdelivr.net/npm/gsap@3.12.7/ScrollTrigger.js",
+        "lenis": "https://cdn.jsdelivr.net/npm/lenis@1.1.20/dist/lenis.mjs"
+      }
+    }
+  </script>
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-logo" href="#inicio">Tiago Vieira</a>
+
+      <nav class="site-nav" aria-label="Navegação principal">
+        <button
+          class="menu-button"
+          type="button"
+          popovertarget="site-menu"
+          popovertargetaction="toggle"
+          aria-controls="site-menu"
+        >
+          <svg class="menu-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span>Menu</span>
+        </button>
+
+        <ul id="site-menu" class="site-menu" popover="auto">
+          <li><a href="#inicio" class="nav-link" data-tab="inicio" aria-current="page">Início</a></li>
+          <li><a href="#sobre" class="nav-link" data-tab="sobre">Sobre</a></li>
+          <li><a href="#projetos" class="nav-link" data-tab="projetos">Projetos</a></li>
+          <li><a href="#contato" class="nav-link" data-tab="contato">Contato</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main class="story-track" id="inicio">
+    <div class="hero-backdrop" aria-hidden="true">
+      <div class="backdrop-glow"></div>
+      <div class="backdrop-grid"></div>
+    </div>
+
+    <div class="story-viewport">
+      <!-- Hero side texts (fade out cleanly as scroll begins) -->
+      <div class="hero-overlay">
+        <div class="hero-stage">
+          <div class="hero-identity">
+            <h1 class="hero-name"><span class="name-line">Tiago</span> <span class="name-line">Vieira</span></h1>
+            <p class="hero-subtitle">Software Developer</p>
+          </div>
+
+          <div class="hero-spacer" aria-hidden="true"></div>
+
+          <aside class="hero-bio" aria-label="Apresentação">
+            <p class="bio-label">Sobre mim</p>
+            <p class="bio-text">
+              Desenvolvedor de software focado em criar aplicações modernas, rápidas e bem estruturadas.
+              Apaixonado por código limpo, interfaces intuitivas e soluções que realmente fazem diferença no dia a dia.
+            </p>
+          </aside>
+        </div>
+      </div>
+
+      <!-- Unified 16:9 sticky stage: Hero loop -> Scroll WebP sequence -> Seated loop -->
+      <div class="avatar-stage" data-state="hero">
+        <div class="avatar-glow" aria-hidden="true"></div>
+
+        <video
+          class="stage-layer stage-hero-video"
+          autoplay
+          muted
+          loop
+          playsinline
+          preload="auto"
+          poster="assets/tiago-avatar-poster.png?v=4"
+          width="992"
+          height="704"
+          aria-label="Avatar 3D de Tiago Vieira acenando e piscando."
+        >
+          <source src="assets/tiago-avatar-loop.webm?v=4" type="video/webm">
+        </video>
+
+        <canvas
+          class="stage-layer stage-transition-canvas"
+          width="1280"
+          height="720"
+          aria-hidden="true"
+        ></canvas>
+
+        <video
+          class="stage-layer stage-about-video"
+          muted
+          loop
+          playsinline
+          preload="auto"
+          poster="assets/tiago-about-poster.png?v=1"
+          width="512"
+          height="704"
+          aria-label="Avatar 3D de Tiago Vieira sentado no setup trabalhando no notebook."
+        >
+          <source src="assets/tiago-about-loop.webm?v=1" type="video/webm">
+        </video>
+      </div>
+
+      <!-- Subtle scroll hint at the top -->
+      <div class="scroll-hint" aria-hidden="true">
+        <span>Role para explorar</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 5v14M6 13l6 6 6-6"/>
+        </svg>
+      </div>
+
+      <!-- About section panel (slides in on the right half when seated) -->
+      <section class="about-panel" aria-labelledby="about-heading">
+        <p class="about-eyebrow">Sobre mim</p>
+        <h2 id="about-heading" class="about-title">Transformando ideias em software sólido e intuitivo.</h2>
+        <p class="about-lead">
+          Desenvolvedor full-stack focado em construir aplicações web modernas, performáticas e fáceis de manter —
+          unindo boa arquitetura de código com atenção real à experiência de quem usa.
+        </p>
+
+        <div class="about-cards">
+          <article class="about-card">
+            <h3 class="about-card-title">Front-end &amp; UI</h3>
+            <p class="about-card-text">Interfaces responsivas, fluidas e acessíveis com foco em detalhe visual e performance.</p>
+          </article>
+          <article class="about-card">
+            <h3 class="about-card-title">Back-end &amp; APIs</h3>
+            <p class="about-card-text">Serviços escaláveis, integrações confiáveis e bancos de dados bem modelados.</p>
+          </article>
+        </div>
+
+        <div class="about-tech">
+          <p class="about-tech-label">Tecnologias</p>
+          <ul class="tech-list" aria-label="Tecnologias que domino">
+            <li class="tech-pill">TypeScript</li>
+            <li class="tech-pill">JavaScript</li>
+            <li class="tech-pill">React</li>
+            <li class="tech-pill">Node.js</li>
+            <li class="tech-pill">Python</li>
+            <li class="tech-pill">HTML &amp; CSS</li>
+            <li class="tech-pill">SQL</li>
+            <li class="tech-pill">Git</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <div id="sobre" class="about-anchor" aria-hidden="true"></div>
+  </main>
+
+  <div class="nav-toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+</body>
+</html>
